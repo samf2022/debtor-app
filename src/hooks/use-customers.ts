@@ -16,6 +16,23 @@ interface ApiError {
   };
 }
 
+async function fetchCustomer(id: string): Promise<CustomerDTO | null> {
+  const response = await fetch(`/api/customers/${id}`);
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  const json = await response.json();
+
+  if (!response.ok) {
+    const error = json as ApiError;
+    throw new Error(error.error?.message || "Error al cargar cliente");
+  }
+
+  return (json as ApiResponse<CustomerDTO>).data;
+}
+
 async function fetchCustomers(search?: string): Promise<CustomerDTO[]> {
   const params = new URLSearchParams();
   if (search) {
@@ -48,6 +65,14 @@ async function createCustomerApi(data: CreateCustomerDTO): Promise<CustomerDTO> 
   }
 
   return (json as ApiResponse<CustomerDTO>).data;
+}
+
+export function useCustomer(id: string) {
+  return useQuery({
+    queryKey: ["customer", id],
+    queryFn: () => fetchCustomer(id),
+    enabled: !!id,
+  });
 }
 
 export function useCustomers(search?: string) {
